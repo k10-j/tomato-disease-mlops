@@ -1,0 +1,6 @@
+.git
+__pycache__
+results
+notebook
+models/archive
+*.md

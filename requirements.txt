@@ -1,0 +1,15 @@
+# --- API / model ---
+tensorflow-cpu==2.20.0
+fastapi==0.165.0
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+pillow
+numpy
+scikit-learn
+h5py
+# --- UI ---
+streamlit
+requests
+pandas
+# --- load testing ---
+locust

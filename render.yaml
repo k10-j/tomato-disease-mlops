@@ -1,0 +1,26 @@
+# Render Blueprint: New + > Blueprint > connect this GitHub repo.
+services:
+  # ---- Backend: TensorFlow needs more than 512 MB, so use the 2 GB "standard" plan ----
+  - type: web
+    name: tomato-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: standard
+    healthCheckPath: /health
+    envVars:
+      - key: AUTO_RETRAIN_THRESHOLD
+        value: "50"
+      - key: RETRAIN_EPOCHS
+        value: "3"
+      - key: BATCH_SIZE
+        value: "16"
+
+  # ---- Frontend: Streamlit is light, the free plan is enough (sleeps after ~15 min idle) ----
+  - type: web
+    name: tomato-ui
+    runtime: docker
+    dockerfilePath: ./Dockerfile.ui
+    plan: free
+    envVars:
+      - key: API_URL
+        sync: false   # set in the dashboard to https://<your-api-service>.onrender.com
