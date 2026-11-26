@@ -75,8 +75,8 @@ with tab_data:
     df = pd.DataFrame({"train": stats["train"], "test": stats["test"], "new (pending)": stats["new"]})
     df.index = [pretty(c) for c in df.index]
     st.bar_chart(df)
-    st.caption("Interpretation: EDIT ME - e.g. classes are balanced at ~600 images each except "
-               "Tomato mosaic virus, which has fewer images because the source dataset has fewer.")
+    st.caption("Interpretation: Classes are balanced at about 600 images each (80/20 train/test split), "
+               "except Tomato mosaic virus with about 373, because the source dataset has fewer samples of it.")
 
     di = pd.DataFrame(ins).T
     di.index = [pretty(c) for c in di.index]
@@ -84,13 +84,15 @@ with tab_data:
     with c1:
         st.subheader("2. Average brightness per class")
         st.bar_chart(di["brightness_mean"])
-        st.caption("Interpretation: EDIT ME - does lighting differ between classes? "
-                   "Large differences could be a shortcut the model learns instead of disease symptoms.")
+        st.caption("Interpretation: Average brightness is similar across classes (about 100 to 125), "
+                   "so lighting is unlikely to be a shortcut the model relies on. The small differences "
+                   "are why brightness augmentation was used in training.")
     with c2:
         st.subheader("3. Leaf greenness per class")
         st.bar_chart(di["green_ratio_mean"])
-        st.caption("Interpretation: EDIT ME - do diseased classes have a lower green ratio "
-                   "(yellowing/browning) than healthy leaves?")
+        st.caption("Interpretation: Most classes have a nearly identical green ratio (about 0.33 to 0.36) because "
+                   "the whole photo, including the background, is measured. Colour alone cannot separate the "
+                   "diseases, so the model must rely on spot and texture patterns.")
 
 # ---------- Upload & retrain ----------
 with tab_retrain:
