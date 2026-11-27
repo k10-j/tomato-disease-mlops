@@ -7,7 +7,7 @@ Locust and deployed to the cloud.
 
 | | |
 |---|---|
-| **Video demo (YouTube)** | `<PASTE LINK>` |
+| **Video demo (YouTube)** | https://youtu.be/QiOVuANbzZA |
 | **Live UI** | https://tomato-ui.onrender.com |
 | **Live API docs** | https://tomato-api-at87.onrender.com/docs |
 
