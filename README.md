@@ -1,21 +1,21 @@
 # 🍅 Tomato Leaf Disease Classification: MLOps Pipeline
 
 End-to-end ML pipeline that classifies tomato leaf photos into 10 classes
-(9 diseases + healthy) using MobileNetV2 transfer learning, served through a
+(9 diseases + healthy) using a custom CNN trained from scratch, served through a
 FastAPI backend and a Streamlit UI, containerised with Docker, load-tested with
 Locust and deployed to the cloud.
 
 | | |
 |---|---|
 | **Video demo (YouTube)** | `<PASTE LINK>` |
-| **Live UI** | `<PASTE URL>` |
-| **Live API docs** | `<PASTE URL>/docs` |
+| **Live UI** | https://tomato-ui.onrender.com |
+| **Live API docs** | https://tomato-api-at87.onrender.com/docs |
 
 ## Problem and data
 - **Task:** image classification, so a farmer can photograph a tomato leaf and get a diagnosis.
 - **Data:** PlantVillage (color images), tomato classes only, capped at 600 images/class, 80/20 train/test split (see notebook).
-- **Model:** MobileNetV2 (ImageNet weights), new head (GAP, Dropout 0.3, Dense softmax), two-stage training (head, then fine-tune top 30 layers).
-- **Test results:** accuracy 84.7%, weighted precision 0.853, recall 0.847, F1 0.843 (see `notebook/`).
+- **Model:** Custom CNN built and trained from scratch (no pretrained weights): 4 conv blocks (2× Conv3x3 + BatchNorm + ReLU, MaxPool, Dropout) with 32/64/128/256 filters, global average pooling, Dense(256), Dropout 0.4, softmax. Resizing to 128×128 and scaling happen inside the model. L2 regularisation, augmentation, and early stopping were used.
+- **Test results:** accuracy 84.5%, weighted precision 0.864, recall 0.845, F1 0.847 (see `notebook/`).
 
 ## Repository layout
 ```
@@ -77,19 +77,20 @@ API_URL=http://localhost:8000 streamlit run ui.py   # terminal 2
 4. Old model is archived (`models/archive/`), the new one hot-swaps into the API, and metrics before/after are shown in the UI.
 
 ## Load testing (Locust)
-```bash
-pip install locust
-locust -f locustfile.py --host http://localhost:8000 --headless -u 50 -r 10 -t 60s --csv results/run_1
-```
-Run the same test with 1, 2 and 3 API containers (`docker compose up -d --scale api=N`).
 
-| Containers | Users | Req/s | Median (ms) | 95th pct (ms) | Failures |
-|---|---|---|---|---|---|
-| 1 | 50 | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-| 2 | 50 | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-| 3 | 50 | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
+**Setup:** Locust sends `POST /predict` (weight 10) and `GET /health` (weight 1) with 50 simulated users (spawn rate 10/s) for 60 seconds. Requests go through an nginx load balancer that round-robins across N API containers (`docker compose up -d --scale api=N`). Everything ran on one Windows laptop with Docker Desktop, so all containers share the same CPU and memory.
 
-_Add screenshots from `results/` and a 2-3 sentence conclusion on how latency and throughput changed._
+| Containers | Requests | Req/s | Median (ms) | 95th pct (ms) | Max (ms) | Failures |
+|---|---|---|---|---|---|---|
+| 1 | 449 | 7.6 | 5,500 | 7,300 | 8,166 | 0 |
+| 2 | 871 | 14.8 | 2,500 | 4,400 | 5,214 | 0 |
+| 3 | 978 | 16.4 | 1,900 | 5,100 | 6,078 | 0 |
+
+**Conclusion:** Going from 1 to 2 containers almost doubled throughput (7.6 to 14.8 req/s) and cut median latency by 55% (5.5 s to 2.5 s) and the 95th percentile by 40%. A third container added only about 11% throughput, and the 95th percentile rose slightly (4.4 s to 5.1 s). This diminishing return is expected because all containers, nginx and the UI compete for the same CPU cores on one machine; on separate machines scaling would likely be closer to linear. No request failed in any run, so the service stays stable under 50 concurrent users, but predictions run on CPU, so latency is high at this load. The 1-container run was recorded earlier in the day than the other two, so machine load may have differed slightly.
+
+![1 container](results/run_1c.png)
+![2 containers](results/run_2c.png)
+![3 containers](results/run_3c.png)
 
 ## Deployment (Render)
 `render.yaml` defines two Docker web services: `tomato-api` (2 GB plan, TensorFlow) and `tomato-ui` (free plan).

@@ -1,7 +1,6 @@
 __pycache__/
 *.pyc
 .venv/
-results/
 models/archive/
 .ipynb_checkpoints/
 .DS_Store
